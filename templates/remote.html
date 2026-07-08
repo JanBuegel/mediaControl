@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e0e10">
+<title>Media Remote</title>
+<style>
+  :root {
+    --bg: #0e0e10; --shell: #17171b; --shell-hi: #202027;
+    --btn: #26262c; --btn-hi: #303038; --border: #2e2e34;
+    --text: #eaeaee; --muted: #6f6f78;
+    --accent: #4a9eff; --accent-dim: #1d5fa8;
+    --play: #35c46a; --danger: #ff5a5a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  html { background: var(--bg); }
+  body {
+    background: radial-gradient(120% 90% at 50% -10%, #1c1c24 0%, var(--bg) 55%);
+    background-color: var(--bg);
+    color: var(--text); user-select: none;
+    overscroll-behavior: none;
+    font: 15px/1.4 -apple-system, "SF Pro Text", BlinkMacSystemFont, system-ui, sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);
+    min-height: 100vh; min-height: 100dvh;
+  }
+
+  .remote {
+    width: 100%; max-width: 300px;
+    background: linear-gradient(170deg, var(--shell-hi), var(--shell));
+    border: 1px solid var(--border); border-radius: 32px;
+    padding: 26px 22px 30px;
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.04);
+  }
+
+  .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; letter-spacing: -.2px; }
+  .brand .led { width: 8px; height: 8px; border-radius: 50%; background: var(--play);
+                box-shadow: 0 0 8px var(--play); transition: background .2s, box-shadow .2s; }
+  .brand .led.off { background: #444; box-shadow: none; }
+  .logout { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; padding: 4px; }
+  .logout:active { color: var(--text); }
+
+  /* Transport row */
+  .transport { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
+  .btn {
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, var(--btn-hi), var(--btn));
+    color: var(--text); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .07s ease, filter .07s ease, box-shadow .07s ease;
+    box-shadow: 0 3px 6px -2px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .btn:active { transform: translateY(1px) scale(.97); filter: brightness(1.35); }
+  .btn.flash { box-shadow: 0 0 0 2px var(--accent), 0 3px 6px -2px rgba(0,0,0,.5); }
+  .btn svg { width: 26px; height: 26px; fill: currentColor; }
+
+  .transport .btn { aspect-ratio: 1; border-radius: 18px; }
+  .transport .play {
+    background: linear-gradient(180deg, #3ad978, var(--play)); color: #072; border-color: #2ea862;
+    color: #04240f;
+  }
+  .transport .play svg { width: 30px; height: 30px; }
+
+  /* Volume slider */
+  .volume {
+    margin-bottom: 16px; padding: 18px 18px 14px;
+    border: 1px solid var(--border); border-radius: 22px;
+    background: linear-gradient(180deg, var(--btn-hi), var(--btn));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .vrow { display: flex; align-items: center; gap: 14px; }
+  .vrow svg { width: 22px; height: 22px; fill: currentColor; color: var(--muted); flex: none; }
+  .slider {
+    -webkit-appearance: none; appearance: none;
+    flex: 1; height: 10px; border-radius: 6px; outline: none; cursor: pointer;
+    background: linear-gradient(90deg,
+      var(--accent) 0%, var(--accent) var(--pct, 50%),
+      #3a3a42 var(--pct, 50%), #3a3a42 100%);
+  }
+  .slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #fff; border: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,.55); transition: transform .08s ease;
+  }
+  .slider:active::-webkit-slider-thumb { transform: scale(1.12); }
+  .slider::-moz-range-thumb {
+    width: 28px; height: 28px; border-radius: 50%; border: none; background: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,.55);
+  }
+  .vpct { text-align: center; color: var(--muted); font-size: 11px; margin-top: 12px; letter-spacing: .5px; }
+
+  /* Mute */
+  .mute {
+    width: 100%; height: 56px; border-radius: 18px; gap: 10px;
+    font-size: 14px; font-weight: 500; letter-spacing: .2px;
+  }
+  .mute.active { background: linear-gradient(180deg, #ff6b6b, var(--danger)); color: #2a0808; border-color: #d84a4a; }
+  .mute svg { width: 22px; height: 22px; }
+
+  .foot { text-align: center; color: var(--muted); font-size: 11px; margin-top: 20px; letter-spacing: .3px; }
+  .foot.err { color: var(--danger); }
+</style>
+</head>
+<body>
+  <div class="remote">
+    <div class="head">
+      <div class="brand"><span class="led" id="led"></span> Media Remote</div>
+      <button class="logout" id="logout" title="Lock">⏻</button>
+    </div>
+
+    <!-- Transport -->
+    <div class="transport">
+      <button class="btn" data-action="prev" aria-label="Previous">
+        <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14l-11-7z"/></svg>
+      </button>
+      <button class="btn play" data-action="playpause" aria-label="Play/Pause">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 5v14l9-7z"/>
+          <rect x="14.5" y="5" width="3" height="14" rx="1"/>
+          <rect x="19" y="5" width="3" height="14" rx="1"/>
+        </svg>
+      </button>
+      <button class="btn" data-action="next" aria-label="Next">
+        <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg>
+      </button>
+    </div>
+
+    <!-- Volume slider -->
+    <div class="volume">
+      <div class="vrow">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9v6h4l5 4V5L7 9H3z"/>
+        </svg>
+        <input class="slider" id="vol" type="range" min="0" max="100" value="50"
+               step="1" aria-label="Volume">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9v6h4l5 4V5L7 9H3z"/>
+          <path d="M15.5 9.5a4 4 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="vpct" id="vpct">Volume 50%</div>
+    </div>
+
+    <!-- Mute -->
+    <button class="btn mute" id="mute" data-action="mute" aria-label="Mute">
+      <svg viewBox="0 0 24 24">
+        <path d="M3 9v6h4l5 4V5L7 9H3z"/>
+        <path d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </svg>
+      Mute
+    </button>
+
+    <div class="foot" id="foot"></div>
+  </div>
+
+<script>
+  const foot = document.getElementById("foot");
+  const led = document.getElementById("led");
+  let muted = false;
+
+  async function send(action, el) {
+    if (navigator.vibrate) navigator.vibrate(10);
+    if (el) { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 160); }
+    foot.classList.remove("err"); foot.textContent = "";
+    try {
+      const r = await fetch("/api/cmd", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      if (r.status === 401) { window.location = "/login"; return; }
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !data.ok) {
+        foot.classList.add("err");
+        foot.textContent = data.error || "Command failed";
+        return;
+      }
+      if (action === "mute") {
+        muted = !muted;
+        document.getElementById("mute").classList.toggle("active", muted);
+      }
+    } catch (e) {
+      foot.classList.add("err");
+      foot.textContent = "Not connected";
+      led.classList.add("off");
+    }
+  }
+
+  document.querySelectorAll("[data-action]").forEach((b) => {
+    b.addEventListener("click", () => send(b.dataset.action, b));
+  });
+
+  // ── Volume slider (absolute system volume) ──
+  const vol = document.getElementById("vol");
+  const vpct = document.getElementById("vpct");
+  let volTimer = null;
+
+  function paintVol(v) {
+    vol.style.setProperty("--pct", v + "%");
+    vpct.textContent = "Volume " + v + "%";
+  }
+  async function loadVolume() {
+    try {
+      const r = await fetch("/api/volume");
+      if (r.status === 401) { window.location = "/login"; return; }
+      const d = await r.json();
+      if (d.ok && d.volume != null) { vol.value = d.volume; paintVol(d.volume); }
+      if (d.muted) { muted = true; document.getElementById("mute").classList.add("active"); }
+      led.classList.remove("off");
+    } catch (e) { led.classList.add("off"); }
+  }
+  function setVolume(v, haptic) {
+    v = Math.max(0, Math.min(100, Math.round(v)));
+    vol.value = v;
+    paintVol(v);
+    if (haptic && navigator.vibrate) navigator.vibrate(8);
+    if (muted && v > 0) { muted = false; document.getElementById("mute").classList.remove("active"); }
+    clearTimeout(volTimer);
+    volTimer = setTimeout(async () => {
+      foot.classList.remove("err"); foot.textContent = "";
+      try {
+        const r = await fetch("/api/volume", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ volume: v }),
+        });
+        if (r.status === 401) { window.location = "/login"; return; }
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) { foot.classList.add("err"); foot.textContent = d.error || "Volume failed"; }
+      } catch (e) { foot.classList.add("err"); foot.textContent = "Not connected"; led.classList.add("off"); }
+    }, 60);
+  }
+  vol.addEventListener("input", () => setVolume(vol.value, false));
+  loadVolume();
+
+  document.getElementById("logout").addEventListener("click", async () => {
+    await fetch("/logout", { method: "POST" });
+    window.location = "/login";
+  });
+
+  // Keyboard shortcuts (desktop)
+  const keymap = {
+    " ": "playpause", ArrowRight: "next", ArrowLeft: "prev", m: "mute", M: "mute",
+  };
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      setVolume(Number(vol.value) + (e.key === "ArrowUp" ? 5 : -5), true);
+      return;
+    }
+    const a = keymap[e.key];
+    if (!a) return;
+    e.preventDefault();
+    const el = document.querySelector(`[data-action="${a}"]`);
+    send(a, el);
+  });
+</script>
+</body>
+</html>
